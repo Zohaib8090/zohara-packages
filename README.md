@@ -90,7 +90,9 @@ holds 20 GB in total).
 **Promote ISO** (`.github/workflows/promote-iso.yml`): Actions > Promote ISO > Run workflow, with the run id of a
 successful "Build Zohara OS ISO" run in `Zohaib8090/zohara` (CI keeps that artifact only 30 days). It uploads the
 image, a `.sha256` file and `latest.json` to `zohara-os`, then downloads the public copy and compares the hash.
-SourceForge stays a manual mirror (`zohara/scripts/upload-iso.sh`).
+After Oracle is verified the ISO is mirrored to SourceForge (secret `SF_SSH_KEY`: a private ssh key without a passphrase,
+public half added to the SourceForge account; skipped with a warning if unset). To mirror an ISO already on Oracle, run
+the workflow with only `mirror_file`. The website and old ISOs on either host are still handled by hand.
 
 Offline tests: `bash scripts/test-oci-upload.sh` (a local fake bucket, `scripts/fake-oci-server.py`).
 
