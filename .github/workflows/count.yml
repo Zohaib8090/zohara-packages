@@ -1,0 +1,67 @@
+name: Count Zohara OS computers
+
+# Once a day, writes down how often each file of the `countme` release has been downloaded: installed Zohara OS
+# computers download one a day (see docs/ACTIVE-COUNT.md in zohara-settings). The numbers are all there is: no data about
+# any computer or person. The result is countme/README.md.
+#
+# The files of that release must never be uploaded again (no --clobber): that would set GitHub's counters back.
+
+on:
+  schedule:
+    - cron: '5 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: count
+  cancel-in-progress: false
+
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test the report
+        run: sh scripts/test-count.sh
+
+      - name: Make sure the release and its files are there
+        run: |
+          set -euo pipefail
+          gh release view countme --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create countme --repo "$GITHUB_REPOSITORY" --prerelease --latest=false \
+              --title "Zohara OS computer count" \
+              --notes "Installed Zohara OS computers download one of these files a day, so that they can be counted. No data about a computer or person is sent. Do not upload these files again: that resets the counts."
+          have="$(gh release view countme --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name')"
+          for period in first day week month; do
+            for channel in stable beta alpha; do
+              file="$period-$channel"
+              if grep -qx "$file" <<<"$have"; then continue; fi
+              echo "Zohara OS counts how many computers use it. See docs/ACTIVE-COUNT.md in zohara-settings." >"$file"
+              gh release upload countme "$file" --repo "$GITHUB_REPOSITORY"
+              rm "$file"
+            done
+          done
+
+      - name: Write down the counters
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/countme" --jq '.assets[] | [.name, .download_count] | @tsv' >"$RUNNER_TEMP/counters.tsv"
+          python3 -I scripts/count-report.py "$RUNNER_TEMP/counters.tsv" countme "$(date -u +%Y-%m-%d)" >>"$GITHUB_STEP_SUMMARY"
+
+      - name: Save
+        run: |
+          set -euo pipefail
+          git add countme
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "count: $(date -u +%Y-%m-%d) [skip ci]"
+          for attempt in 1 2 3; do
+            git pull --rebase && git push && exit 0
+            sleep 10
+          done
+          exit 1
