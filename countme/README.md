@@ -1,11 +1,11 @@
 # Computers using Zohara OS
 
-Read on 2026-12-19 (UTC). Only download counts of fixed files: no data about any computer or person is kept.
+Read on 2026-12-20 (UTC). Only download counts of fixed files: no data about any computer or person is kept.
 How it works: `docs/ACTIVE-COUNT.md` in zohara-settings. Test machines are included.
 
-| Channel | On 2026-12-18 | Week from 2026-12-14 | Month from 2026-12 | Ever counted |
+| Channel | On 2026-12-19 | Week from 2026-12-14 | Month from 2026-12 | Ever counted |
 |---|---|---|---|---|
-| stable | 0 | 1 | 1 | 3 |
+| stable | 1 | 2 | 2 | 4 |
 | beta | 0 | 0 | 0 | 0 |
 | alpha | 1 | 0 | 2 | 2 |
 
