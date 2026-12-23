@@ -30,9 +30,9 @@ Each channel is a separate GitHub release in this repo, with its own
 
 | Channel | Release tag    | pacman repo name | Notes |
 |---------|----------------|------------------|-------|
-| stable  | `stable`       | `[zohara-stable]` | Default. Auto-published on every push to `zohara-settings/main`. |
-| beta    | `channel-beta` | `[zohara-beta]`   | Auto-published on every push to `zohara-settings/beta`. |
-| alpha   | `channel-alpha`| `[zohara-alpha]`  | Manual publish only (Run workflow on this repo, or the admin site). |
+| stable  | `stable`       | `[zohara-stable]` | Default. Chosen on purpose: Run workflow on this repo, or the admin site. |
+| beta    | `channel-beta` | `[zohara-beta]`   | Chosen on purpose, the same way. |
+| alpha   | `channel-alpha`| `[zohara-alpha]`  | The development channel. The source repos' `publish-alpha.yml` sends every finished build on `main` here. |
 
 pacman downloads `<repo name>.db`, so a system with `[zohara-stable]` in
 `/etc/pacman.conf` fetches `zohara-stable.db`, not `zohara.db`. Every publish
@@ -116,3 +116,11 @@ unsigned packages.
 
 1. Make the source repo emit a `repository_dispatch` event on release.
 2. That's it. The `publish.yml` workflow handles everything else.
+
+## License
+
+Copyright (c) 2026 Zohaib Baig. Released under the [MIT No-AI License](LICENSE): the MIT terms plus one restriction.
+You may use, copy, change and share this project, but you may not train AI models on it or feed its code to AI tools.
+Because of that restriction it is not the standard MIT License and not open source by the usual definition.
+
+It covers the scripts, workflows and text in this repository. The packages keep the licenses of their own projects.
