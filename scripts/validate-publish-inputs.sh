@@ -13,7 +13,7 @@ set -euo pipefail
 
 # Zohaib8090/zohara also builds the Store, Snapshots, Voice and Welcome packages; verify-source-run.sh then insists
 # the run is one of those package workflows on master (the same repo also builds the ISO).
-ALLOWED_SOURCES=(Zohaib8090/zohara-settings Zohaib8090/zohara-apps Zohaib8090/zohara Zohaib8090/zohara-link Zohaib8090/ZO-AI Zohaib8090/zohara-agent Zohaib8090/zohara-terminal)
+ALLOWED_SOURCES=(Zohaib8090/zohara-settings Zohaib8090/zohara-apps Zohaib8090/zohara Zohaib8090/zohara-link Zohaib8090/ZO-AI Zohaib8090/zohara-agent Zohaib8090/zohara-terminal Zohaib8090/zohara-desktop)
 
 fail() { echo "::error::$*"; exit 1; }
 
@@ -29,6 +29,9 @@ case "${CHANNEL:-}" in stable|beta|alpha) ;; *) fail "channel must be stable, be
 ok=0
 for r in "${ALLOWED_SOURCES[@]}"; do [ "${SRC_REPO:-}" = "$r" ] && ok=1; done
 [ "$ok" = 1 ] || fail "source repository '${SRC_REPO:-}' is not on the allowed list: ${ALLOWED_SOURCES[*]}"
+
+# The new desktop is for testers only until the owner decides otherwise.
+if [ "$SRC_REPO" = "Zohaib8090/zohara-desktop" ] && [ "$CHANNEL" != alpha ]; then fail "zohara-desktop may only go to alpha for now"; fi
 
 [[ "${RUN_ID:-}" =~ ^[0-9]+$ ]] || fail "run id must be digits only (got '${RUN_ID:-}')"
 

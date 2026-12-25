@@ -14,6 +14,9 @@ t "good alpha apps + hints"        0 V CHANNEL=alpha SRC_REPO=Zohaib8090/zohara-
 t "good alpha link"                  0 V CHANNEL=alpha SRC_REPO=Zohaib8090/zohara-link RUN_ID=5
 t "good alpha ZO-AI"                   0 V CHANNEL=alpha SRC_REPO=Zohaib8090/ZO-AI RUN_ID=5
 t "good alpha zohara-agent"                   0 V CHANNEL=alpha SRC_REPO=Zohaib8090/zohara-agent RUN_ID=5
+t "good alpha desktop"               0 V CHANNEL=alpha SRC_REPO=Zohaib8090/zohara-desktop RUN_ID=5
+t "desktop not to stable"            1 V CHANNEL=stable SRC_REPO=Zohaib8090/zohara-desktop RUN_ID=5
+t "desktop not to beta"              1 V CHANNEL=beta SRC_REPO=Zohaib8090/zohara-desktop RUN_ID=5
 t "bad channel"                    1 V CHANNEL=prod SRC_REPO=Zohaib8090/zohara-settings RUN_ID=1
 t "empty channel"                  1 V SRC_REPO=Zohaib8090/zohara-settings RUN_ID=1
 t "good: main repo package build"     0 V CHANNEL=stable SRC_REPO=Zohaib8090/zohara RUN_ID=5 ARTIFACT_NAME=zohara-store-arch-x86_64

@@ -32,6 +32,10 @@ if [ "${SRC_REPO,,}" = "zohaib8090/zohara" ]; then
     *) fail "run $RUN_ID is '$(check .name)', not one of the package builds";;
   esac
   [ "$branch" = master ] || fail "a run from branch '$branch' cannot be published (packages come from master here)"
+elif [ "${SRC_REPO,,}" = "zohaib8090/zohara-desktop" ]; then
+  # The new desktop: its package build, from the branch that holds tested code, to alpha only.
+  [ "$(check .name)" = "Build Zohara Desktop" ] || fail "run $RUN_ID is '$(check .name)', not the desktop's package build"
+  case "$CHANNEL:$branch" in alpha:alpha|alpha:main) ;; *) fail "a run from branch '$branch' cannot be published to the $CHANNEL channel";; esac
 else
   case "$CHANNEL:$branch" in
     stable:main|stable:beta|stable:stable|beta:main|beta:beta|beta:stable|alpha:main|alpha:beta|alpha:stable) ;;
