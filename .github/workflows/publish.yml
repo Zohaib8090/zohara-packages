@@ -42,6 +42,7 @@ on:
           - Zohaib8090/zohara
           - Zohaib8090/zohara-terminal
           - Zohaib8090/zohara-desktop
+          - Zohaib8090/zohara-extensions
       run_id:
         description: 'Run id of a successful build in that repository'
         required: true
@@ -81,6 +82,9 @@ jobs:
       VER: ${{ github.event.client_payload.version }}
       REPO: ${{ github.repository }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # What reads the source build. This repository's own token can read public repositories only. If zohara-extensions ever is private,
+      # EXTENSIONS_READ_TOKEN is a token that can do nothing but read that one repository's builds (README.md, "Zohara Extensions").
+      SOURCE_TOKEN: ${{ ((github.event.client_payload.source_repo || github.event.inputs.source_repo) == 'Zohaib8090/zohara-extensions' && secrets.EXTENSIONS_READ_TOKEN) || secrets.GITHUB_TOKEN }}
     steps:
       # archlinux:latest has no git, and actions/checkout without git falls back to a tarball with no .git
       # (found 2026-09-23). Install the tools before checkout.
@@ -98,14 +102,13 @@ jobs:
         run: bash scripts/validate-publish-inputs.sh
 
       - name: Check the source run
-        run: bash scripts/verify-source-run.sh
+        run: GH_TOKEN="$SOURCE_TOKEN" bash scripts/verify-source-run.sh
 
       - name: Download the package(s) from the run's artifacts
         run: |
           set -euo pipefail
           mkdir -p /tmp/artifact incoming
-          # The default GITHUB_TOKEN can read the Actions artifacts of public repositories, which the allowed
-          # source repositories are (verified 2026-09-23). If one is ever made private, a token is needed.
+          export GH_TOKEN="$SOURCE_TOKEN"
           if [ -n "$ARTIFACT_NAME" ]; then
             gh run download "$RUN_ID" --repo "$SRC_REPO" --name "$ARTIFACT_NAME" --dir /tmp/artifact
           else
@@ -214,6 +217,8 @@ jobs:
             sha=$(jq -r .sha apps.meta.json)
             jq -r .content apps.meta.json | base64 -d > apps.json
             while IFS=$'\t' read -r base name ver; do
+              # The Store finds extensions in the channel itself and shows them only while they are switched on in Settings.
+              case "$name" in zohara-extensions|zohara-extension-*) continue;; esac
               url="https://github.com/$REPO/releases/download/$TAG/$base"
               jq --arg pkg "$name" --arg ver "$ver" --arg url "$url" --arg today "$today" '
                 def ventry: {version: $ver, release_date: $today, download_url: $url,

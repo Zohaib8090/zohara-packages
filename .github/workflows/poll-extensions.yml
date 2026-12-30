@@ -1,0 +1,47 @@
+name: Poll Zohara Extensions builds
+
+# Sends the newest green main build of Zohaib8090/zohara-extensions to the ALPHA channel, each build once (publish.yml's run title holds the run
+# id). Beta and stable are never touched by this workflow. If that repository ever becomes private, reading it needs the secret EXTENSIONS_READ_TOKEN
+# (README.md, "Zohara Extensions"); without it this does nothing.
+
+on:
+  schedule:
+    - cron: '13,33,53 * * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    env:
+      SRC: Zohaib8090/zohara-extensions
+    steps:
+      - name: Find the newest green build on main
+        id: find
+        env:
+          GH_TOKEN: ${{ secrets.EXTENSIONS_READ_TOKEN || github.token }}
+        run: |
+          set -euo pipefail
+          if ! gh api "repos/$SRC" --silent 2>/dev/null; then
+            echo "::warning::cannot read $SRC: it is private and EXTENSIONS_READ_TOKEN is missing or no longer valid"; exit 0
+          fi
+          # not there until the first version is on main
+          run="$(gh api "repos/$SRC/actions/workflows/build.yml/runs?branch=main&status=success&per_page=1" -q '.workflow_runs[0].id // empty' 2>/dev/null || true)"
+          [[ "$run" =~ ^[0-9]+$ ]] || { echo "no green build found"; exit 0; }
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "newest green build: $run"
+      - name: Send it to alpha unless it was sent before
+        if: steps.find.outputs.run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ steps.find.outputs.run }}
+        run: |
+          set -euo pipefail
+          if gh run list --repo "$GITHUB_REPOSITORY" --workflow publish.yml --limit 100 --json displayTitle -q '.[].displayTitle' | grep -q " run $RUN to alpha "; then
+            echo "build $RUN was already sent to alpha"; exit 0
+          fi
+          gh workflow run publish.yml --repo "$GITHUB_REPOSITORY" -f source_repo="$SRC" -f run_id="$RUN" -f channel=alpha
+          echo "::notice::sent build $RUN to alpha"
