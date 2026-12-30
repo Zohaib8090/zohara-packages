@@ -1,7 +1,7 @@
 name: Poll Zohara Extensions builds
 
 # Sends the newest green main build of Zohaib8090/zohara-extensions to the ALPHA channel, each build once (publish.yml's run title holds the run
-# id). Beta and stable are never touched by this workflow. While that repository is private, reading it needs the secret EXTENSIONS_READ_TOKEN
+# id). Beta and stable are never touched by this workflow. If that repository ever becomes private, reading it needs the secret EXTENSIONS_READ_TOKEN
 # (README.md, "Zohara Extensions"); without it this does nothing.
 
 on:

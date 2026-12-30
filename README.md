@@ -73,11 +73,11 @@ Test the helper scripts offline: `bash scripts/test-publish-scripts.sh [some.pkg
 ## Zohara Extensions
 
 `poll-extensions.yml` looks every 20 minutes for the newest green "Build Zohara Extensions" on `main` of `zohara-extensions` and sends it to alpha,
-once. One build has two packages, `zohara-extensions` and `zohara-extension-touch-controls`. Beta and stable: publish by hand, as above.
+once. One build has the program, `zohara-extensions`, and a package for each extension, `zohara-extension-…`. Beta and stable: publish by hand, as above.
 
-While that repository is private, this one cannot see its builds without the secret `EXTENSIONS_READ_TOKEN`: a fine-grained personal access token
+That repository is public. If it ever becomes private again, this one cannot see its builds without the secret `EXTENSIONS_READ_TOKEN`: a fine-grained personal access token
 for `zohara-extensions` only, with the repository permission **Actions: read-only** and nothing else. Without it the poll says so and does nothing.
-Once the repository is public, delete the secret and the token; everything works without them. The packages are public in both cases.
+The packages are public in both cases.
 
 ## OCI Object Storage (main store) and the ISO
 
