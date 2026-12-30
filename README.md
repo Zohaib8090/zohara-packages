@@ -70,6 +70,15 @@ another publish overwrote it, merges again.
 
 Test the helper scripts offline: `bash scripts/test-publish-scripts.sh [some.pkg.tar.zst]`.
 
+## Zohara Extensions
+
+`poll-extensions.yml` looks every 20 minutes for the newest green "Build Zohara Extensions" on `main` of `zohara-extensions` and sends it to alpha,
+once. One build has two packages, `zohara-extensions` and `zohara-extension-touch-controls`. Beta and stable: publish by hand, as above.
+
+While that repository is private, this one cannot see its builds without the secret `EXTENSIONS_READ_TOKEN`: a fine-grained personal access token
+for `zohara-extensions` only, with the repository permission **Actions: read-only** and nothing else. Without it the poll says so and does nothing.
+Once the repository is public, delete the secret and the token; everything works without them. The packages are public in both cases.
+
 ## OCI Object Storage (main store) and the ISO
 
 Since phase 3 of `zohara-updates-system/docs/PLAN.md` (written 2026-10-04) every publish also copies the channel's
