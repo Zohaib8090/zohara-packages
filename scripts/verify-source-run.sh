@@ -36,6 +36,10 @@ elif [ "${SRC_REPO,,}" = "zohaib8090/zohara-desktop" ]; then
   # The new desktop: its package build, from the branch that holds tested code, to alpha only.
   [ "$(check .name)" = "Build Zohara Desktop" ] || fail "run $RUN_ID is '$(check .name)', not the desktop's package build"
   case "$CHANNEL:$branch" in alpha:alpha|alpha:main) ;; *) fail "a run from branch '$branch' cannot be published to the $CHANNEL channel";; esac
+elif [ "${SRC_REPO,,}" = "zohaib8090/zohara-extensions" ]; then
+  # Zohara Extensions: its package build on main. Its test runs keep packages too, and those are never for users.
+  [ "$(check .name)" = "Build Zohara Extensions" ] || fail "run $RUN_ID is '$(check .name)', not the extensions' package build"
+  [ "$branch" = main ] || fail "a run from branch '$branch' cannot be published (extensions come from main)"
 else
   case "$CHANNEL:$branch" in
     stable:main|stable:beta|stable:stable|beta:main|beta:beta|beta:stable|alpha:main|alpha:beta|alpha:stable) ;;
