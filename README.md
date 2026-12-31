@@ -125,3 +125,7 @@ unsigned packages.
 
 1. Make the source repo emit a `repository_dispatch` event on release.
 2. That's it. The `publish.yml` workflow handles everything else.
+
+## Copying a stable package to alpha or beta
+
+Workflow **Copy stable packages to a test channel** (`copy-from-stable.yml`): give the package file names and the channel. The files are copied byte for byte, without a new build. It cannot write to stable. Used for `zohara-voice` and `zohara-voice-model` on 2026-12-31, which were only in stable.
