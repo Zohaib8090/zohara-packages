@@ -1,0 +1,114 @@
+name: Copy stable packages to a test channel
+
+run-name: ${{ format('Copy {0} from stable to {1}', inputs.files, inputs.channel) }}
+
+# Puts package files that are already in stable into alpha or beta, byte for byte, without building them again.
+# For packages whose build artifacts are gone, or that were only ever published to stable (zohara-voice, 2026-12-31).
+# It can only write to alpha and beta: stable and apps.json are never touched.
+
+on:
+  workflow_dispatch:
+    inputs:
+      files:
+        description: 'Package file names in the stable release, separated by spaces'
+        required: true
+      channel:
+        description: 'Copy to'
+        required: true
+        default: 'alpha'
+        type: choice
+        options:
+          - alpha
+          - beta
+
+permissions:
+  contents: write
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    container:
+      image: mirror.gcr.io/library/archlinux:latest
+    env:
+      CHANNEL: ${{ inputs.channel }}
+      FILES: ${{ inputs.files }}
+      REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Install build tools
+        run: |
+          pacman-key --init
+          pacman-key --populate archlinux
+          pacman -Syu --noconfirm
+          pacman -S --noconfirm --needed github-cli git base-devel zstd curl jq
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch the files from stable
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$CHANNEL" in alpha|beta) ;; *) echo "::error::only alpha or beta"; exit 1;; esac
+          echo "TAG=channel-$CHANNEL" >> "$GITHUB_ENV"
+          mkdir incoming; : > published.tsv
+          set -f
+          for base in $FILES; do
+            [[ "$base" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*\.pkg\.tar\.zst$ ]] || { echo "::error::bad file name '$base'"; exit 1; }
+            gh release download stable --repo "$REPO" --pattern "$base" --dir incoming
+            read -r name ver < <(bash scripts/read-pkginfo.sh "incoming/$base")
+            printf '%s\t%s\t%s\n' "$base" "$name" "${ver%-*}" >> published.tsv
+          done
+
+      - name: Merge into the channel database, upload, and check it stuck
+        shell: bash
+        env:
+          # Optional. Without it the channel is published unsigned (as before). With it every package and the
+          # database are signed, and the key must be the one pinned in signing-key.fpr.
+          ZOHARA_PKG_SIGNING_KEY: ${{ secrets.ZOHARA_PKG_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          # pacman fetches "<section name>.db": [zohara-stable] asks for zohara-stable.db. Every publish therefore
+          # uploads the database under zohara.db AND zohara-$CHANNEL.db (plus .files copies). A release with only
+          # zohara.db made `pacman -Sy` fail with a 404 on every installed system (found 2026-09-30).
+          attempt=1
+          while :; do
+            rm -rf repo check; mkdir repo check
+            gh release download "$TAG" --repo "$REPO" --dir repo 2>/dev/null || echo "no existing assets: first publish to $TAG"
+            cp incoming/*.pkg.tar.zst repo/
+            # Builds the database from every package in the release (repo-add only sees the packages next to it),
+            # writes all the file names pacman may ask for, and signs packages and database when the signing key
+            # secret is set (scripts/build-repo.sh, scripts/sign-lib.sh).
+            bash scripts/build-repo.sh repo "$CHANNEL"
+            for stale in zohara.db.tar.zst zohara.db.tar.xz; do
+              gh release delete-asset "$TAG" "$stale" --repo "$REPO" -y 2>/dev/null || true
+            done
+            # Packages first, a check that they are listed, the databases last (scripts/upload-release.sh): a database
+            # must never name a file that is not in the release (a GitHub 500 mid-upload once did exactly that).
+            bash scripts/upload-release.sh "$TAG" "$REPO" "$CHANNEL" repo incoming
+            # Did our packages survive? Another run may have uploaded its own database a moment after ours.
+            gh release download "$TAG" --repo "$REPO" --pattern "zohara-$CHANNEL.db" --dir check --clobber
+            missing=0
+            while IFS=$'\t' read -r base name ver; do
+              entry="${base%-*.pkg.tar.zst}"      # zohara-voice-1.9.4-1-x86_64.pkg.tar.zst -> zohara-voice-1.9.4-1
+              if ! tar -tzf "check/zohara-$CHANNEL.db" | grep -qx "$entry/"; then missing=1; echo "not in the database yet: $entry"; fi
+            done < published.tsv
+            [ "$missing" = 0 ] && break
+            [ "$attempt" -lt 6 ] || { echo "::error::the database still lacks our package(s) after $attempt tries"; exit 1; }
+            attempt=$((attempt+1)); echo "another publish overwrote the database; merging again (try $attempt)"; sleep $((RANDOM % 10 + 5))
+          done
+          echo "--- $CHANNEL database now lists ---"
+          tar -tzf "check/zohara-$CHANNEL.db" | grep -v '/desc$\|/files$' | sed 's#/$##' | sort
+
+      - name: Mirror to OCI Object Storage (main download location)
+        # GitHub Releases stays the address installed systems use until their pacman.conf is changed; OCI is the
+        # main store. A failure here is reported as a warning and does not block the stable catalog update.
+        continue-on-error: true
+        env:
+          OCI_PACKAGES_PAR: ${{ secrets.OCI_PACKAGES_PAR }}
+          OCI_PUBLIC_BASE: https://objectstorage.ap-mumbai-1.oraclecloud.com/n/bm27e3oxmp04/b/zohara-packages/o/
+        run: |
+          if [ -z "$OCI_PACKAGES_PAR" ]; then
+            echo "::warning::OCI_PACKAGES_PAR is not set; skipping the OCI copy (GitHub Releases still has everything)"; exit 0
+          fi
+          bash scripts/oci-upload.sh "$TAG" repo
