@@ -21,6 +21,12 @@ on:
           - alpha
           - beta
 
+# One run at a time for each channel, the rest wait their turn: two runs rebuilding the same database at once could drop
+# a package (2027-01-01: Settings was reported published and was missing from alpha).
+concurrency:
+  group: channel-${{ inputs.channel }}
+  queue: max
+
 permissions:
   contents: write
 

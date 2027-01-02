@@ -20,6 +20,12 @@ on:
         description: 'Package name, exactly (for example zohara-migrate)'
         required: true
 
+# One run at a time for each channel, the rest wait their turn: two runs rebuilding the same database at once could drop
+# a package (2027-01-01: Settings was reported published and was missing from alpha).
+concurrency:
+  group: channel-${{ github.event.inputs.channel }}
+  queue: max
+
 permissions:
   contents: write
 

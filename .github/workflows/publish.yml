@@ -16,7 +16,7 @@ run-name: ${{ format('Publish {0} run {1} to {2} ({3})', github.event.client_pay
 # (scripts/read-pkginfo.sh), not taken from the request. Values reach the scripts as environment variables, never
 # pasted into script text.
 #
-# Several publishes may run at once (zohara-apps sends one per package). The release database is rebuilt from
+# Publishes to one channel run one at a time (concurrency, below). The release database is still rebuilt from
 # every package in the release, then re-read after upload to confirm it holds everything this run published;
 # if another run overwrote it in between, the merge is done again. See docs in README.md.
 #
@@ -61,6 +61,12 @@ on:
       pkg_filename:
         description: 'Only this package file (empty = every package in the artifact)'
         required: false
+
+# One run at a time for each channel, the rest wait their turn: two runs rebuilding the same database at once could drop
+# a package (2027-01-01: Settings was reported published and was missing from alpha).
+concurrency:
+  group: channel-${{ github.event.client_payload.channel || github.event.inputs.channel || 'alpha' }}
+  queue: max
 
 permissions:
   contents: write
